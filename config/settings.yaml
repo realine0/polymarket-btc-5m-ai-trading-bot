@@ -1,0 +1,187 @@
+# ============================================================================
+# POLYMARKET BTC 5M SESSION TRADING BOT — CONFIGURATION
+# ============================================================================
+
+# --- Operating Mode ---
+# "demo" = paper trading with real market data, no real orders
+# "live" = real orders with real money
+mode: "demo"
+
+# --- Balance ---
+# Starting balance for demo mode (USDC)
+# In live mode, actual wallet balance is used
+starting_balance: 100.00
+
+# --- Trading Parameters ---
+trading:
+  # Maximum percentage of available balance per single trade
+  # AI can suggest lower but NEVER higher
+  max_position_pct: 0.10          # 10%
+  
+  # Maximum session loss as percentage of session starting balance
+  # Trading halts for remainder of session if exceeded
+  max_session_loss_pct: 0.05      # 5%
+  
+  # Maximum hourly loss as percentage of starting balance
+  # Circuit breaker trips if exceeded
+  max_hourly_loss_pct: 0.15       # 15%
+  
+  # Seconds before session end to force-exit all positions
+  # Non-negotiable safety rule
+  force_exit_seconds: 20
+  
+  # Minimum seconds remaining to allow new BUY orders
+  min_time_for_new_trade: 30
+  
+  # Default order type for entries and exits
+  # "FOK" = Fill-Or-Kill (safest, all or nothing)
+  # "FAK" = Fill-And-Kill (partial fills OK)
+  preferred_order_type: "FOK"
+  
+  # Maximum slippage tolerance in dollars
+  # Limit price = best_ask + slippage (BUY) or best_bid - slippage (SELL)
+  slippage_tolerance: 0.02        # 2 cents
+  
+  # Consecutive losses before cooldown (no trading)
+  consecutive_loss_cooldown: 5
+  
+  # Consecutive losses before size reduction (50%)
+  consecutive_loss_size_reduce: 3
+  
+  # Minimum net profit percentage target (after fees)
+  # Trades with lower expected profit are rejected
+  min_net_profit_pct: 0.01        # 1%
+  
+  # Maximum spread to allow entry
+  max_entry_spread: 0.10          # 10 cents
+  
+  # Maximum order size as fraction of available ask/bid liquidity
+  max_liquidity_fraction: 0.50    # 50% of available depth
+
+# --- AI Configuration ---
+ai:
+  # Model identifier
+  model: "gpt-4.1-nano-2025-04-14"
+  
+  # Base URL for OpenAI-compatible API
+  # Set via environment variable: AI_BASE_URL
+  base_url: "${AI_BASE_URL}"
+  
+  # API key for AI endpoint
+  # Set via environment variable: AI_API_KEY
+  api_key: "${AI_API_KEY}"
+  
+  # Maximum seconds to wait for AI response
+  timeout_seconds: 5
+  
+  # AI call interval when no position is open (seconds)
+  call_interval_idle: 3
+  
+  # AI call interval when position is open (seconds)
+  call_interval_active: 2
+  
+  # Temperature for AI responses (lower = more consistent)
+  temperature: 0.3
+  
+  # Maximum tokens in AI response
+  max_tokens: 1024
+  
+  # Number of consecutive AI failures before entering fallback mode
+  max_consecutive_failures: 3
+
+# --- Session Discovery ---
+discovery:
+  # Primary discovery method: "gamma_api" or "websocket"
+  primary_method: "gamma_api"
+  
+  # Gamma API polling interval (seconds) when searching for sessions
+  poll_interval: 10
+  
+  # Known series slug for BTC 5m sessions (if known)
+  # Leave empty to auto-discover
+  series_slug: ""
+  
+  # Search keywords for finding BTC 5m sessions
+  search_keywords:
+    - "Bitcoin"
+    - "BTC"
+    - "5-minute"
+    - "5 minute"
+  
+  # Pre-load next session during last N seconds of current session
+  preload_window_seconds: 30
+
+# --- WebSocket Configuration ---
+websocket:
+  # Reconnection settings
+  reconnect_initial_delay: 1       # seconds
+  reconnect_max_delay: 30          # seconds
+  reconnect_max_attempts: 20
+  
+  # Heartbeat intervals
+  rtds_heartbeat_interval: 5       # seconds
+  clob_heartbeat_interval: 10      # seconds
+  
+  # Data staleness thresholds
+  stale_warning_seconds: 10
+  stale_critical_seconds: 30
+  
+  # Close positions if data stale for this long
+  stale_force_exit_seconds: 30
+
+# --- REST API Heartbeat (LIVE mode only) ---
+heartbeat:
+  interval: 5                      # seconds
+  # If heartbeat lapses for 10s+ (with 5s buffer), exchange cancels all orders
+
+# --- Logging ---
+logging:
+  # Log level: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  level: "INFO"
+  
+  # Log individual trades to console
+  log_trades: true
+  
+  # Log AI decisions to console (verbose)
+  log_ai_decisions: false
+  
+  # Log raw price stream to console (very verbose)
+  log_price_stream: false
+  
+  # Log order book updates to console (very verbose)
+  log_orderbook_updates: false
+  
+  # Directory for session log files
+  session_log_dir: "./logs/sessions"
+  
+  # Directory for daily summary files
+  daily_log_dir: "./logs/daily"
+  
+  # Console dashboard refresh interval (seconds)
+  dashboard_refresh_interval: 5
+
+# --- Circuit Breaker ---
+circuit_breaker:
+  # Auto-reset cooldown period (minutes)
+  cooldown_minutes: 30
+  
+  # Trip on unexpected balance drop greater than this percentage
+  balance_drop_alert_pct: 0.50     # 50%
+
+# --- Matching Engine ---
+matching_engine:
+  # Avoid trading N minutes before scheduled restart
+  pre_restart_buffer_minutes: 5
+  
+  # Scheduled restart: Tuesday 7:00 AM ET
+  restart_day: "Tuesday"
+  restart_hour_et: 7
+
+# --- Polymarket Endpoints ---
+endpoints:
+  clob_api: "https://clob.polymarket.com"
+  gamma_api: "https://gamma-api.polymarket.com"
+  rtds_ws: "wss://ws-live-data.polymarket.com"
+  market_ws: "wss://ws-subscriptions-clob.polymarket.com/ws/market"
+  user_ws: "wss://ws-subscriptions-clob.polymarket.com/ws/user"
+  chain_id: 137
